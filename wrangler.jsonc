@@ -17,8 +17,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "bartawaayaha-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_name": "bartawaayaha",
+      "database_id": "206e0b29-c299-45c3-9315-448321e5288b",
       "migrations_dir": "migrations"
     }
   ],
