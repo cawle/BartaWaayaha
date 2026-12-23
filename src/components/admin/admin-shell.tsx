@@ -27,6 +27,7 @@ import type { AuthenticatedAdmin } from "@/lib/auth/session";
 import { hasPermission, ROLE_LABELS, type Permission } from "@/lib/auth/rbac";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 
 interface AdminShellProps {
@@ -211,8 +212,12 @@ export function AdminShell({ admin, children }: AdminShellProps) {
       >
         <div className="flex h-16 items-center justify-between border-b border-border px-4">
           {!sidebarCollapsed && (
-            <Link href="/admin" className="font-serif text-xl font-semibold tracking-tight">
-              BartaWaayaha
+            <Link
+              href="/admin"
+              aria-label="BartaWaayaha Admin"
+              className="inline-flex items-center transition-opacity hover:opacity-85"
+            >
+              <BrandLogo siteName="BartaWaayaha" size="sm" priority />
             </Link>
           )}
           <button
@@ -245,7 +250,14 @@ export function AdminShell({ admin, children }: AdminShellProps) {
           />
           <aside className="relative z-10 flex w-60 flex-col border-e border-border bg-card">
             <div className="flex h-16 items-center justify-between border-b border-border px-4">
-              <span className="font-serif text-xl font-semibold">BartaWaayaha</span>
+              <Link
+                href="/admin"
+                aria-label="BartaWaayaha Admin"
+                onClick={() => setSidebarOpen(false)}
+                className="inline-flex items-center"
+              >
+                <BrandLogo siteName="BartaWaayaha" size="sm" />
+              </Link>
               <Button
                 type="button"
                 variant="ghost"

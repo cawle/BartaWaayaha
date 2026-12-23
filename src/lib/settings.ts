@@ -12,9 +12,9 @@ export interface SiteSettingsConfig {
 
 export const DEFAULT_SITE_SETTINGS: SiteSettingsConfig = {
   siteName: "BartaWaayaha",
-  siteTagline: "Independent essays, reporting, cultural criticism, and contemporary ideas.",
-  contactEmail: "editorial@bartawaayaha.com",
-  footerNote: "Independent Digital Magazine.",
+  siteTagline: "Aqoonta, Waayo-aragnimada iyo Horumarka Bulshada.",
+  contactEmail: "abdicaziizkhalid@gmail.com",
+  footerNote: "Aqoon, Aragti iyo Waayo-aragnimo.",
   moderateComments: true,
 };
 

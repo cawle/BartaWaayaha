@@ -8,7 +8,10 @@ export const metadata: Metadata = {
     template: "%s | BartaWaayaha",
   },
   description:
-    "Independent essays, reporting, cultural criticism, and digital magazine journalism.",
+    "BartaWaayaha — madal aqooneed, wacyigelineed iyo warbaahineed oo u heellan baahinta xog sugan iyo aqoon waxtar leh.",
+  icons: {
+    icon: "/logo.png",
+  },
 };
 
 const themeInitScript = `

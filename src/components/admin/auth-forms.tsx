@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, EyeOff, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { BrandLogo } from "@/components/brand-logo";
 
 export function AdminLoginForm() {
   const router = useRouter();
@@ -45,8 +46,12 @@ export function AdminLoginForm() {
   return (
     <div className="flex min-h-screen flex-col justify-between bg-background px-4 py-10 text-foreground sm:px-6">
       <div className="mx-auto flex w-full max-w-md items-center justify-between">
-        <Link href="/" className="font-serif text-xl font-semibold tracking-tight">
-          BartaWaayaha
+        <Link
+          href="/"
+          aria-label="BartaWaayaha"
+          className="inline-flex items-center transition-opacity hover:opacity-85"
+        >
+          <BrandLogo siteName="BartaWaayaha" size="sm" priority />
         </Link>
         <Link
           href="/"

@@ -7,6 +7,7 @@ import { Menu, Search, User, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { BrandLogo } from "@/components/brand-logo";
 
 interface PublicShellProps {
   siteName: string;
@@ -44,9 +45,10 @@ export function PublicShell({
           <div className="flex items-center gap-8">
             <Link
               href="/"
-              className="font-serif text-2xl font-semibold tracking-tight text-foreground transition-opacity hover:opacity-80"
+              aria-label={siteName}
+              className="inline-flex items-center transition-opacity hover:opacity-85"
             >
-              {siteName}
+              <BrandLogo siteName={siteName} size="sm" priority />
             </Link>
 
             <nav aria-label="Main navigation" className="hidden items-center gap-6 md:flex">
@@ -159,8 +161,12 @@ export function PublicShell({
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="grid gap-10 md:grid-cols-12">
             <div className="md:col-span-5">
-              <Link href="/" className="font-serif text-2xl font-semibold tracking-tight">
-                {siteName}
+              <Link
+                href="/"
+                aria-label={siteName}
+                className="inline-flex items-center transition-opacity hover:opacity-85"
+              >
+                <BrandLogo siteName={siteName} size="md" />
               </Link>
               <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
                 {siteTagline}
