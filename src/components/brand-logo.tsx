@@ -3,13 +3,19 @@ import { cn } from "@/lib/utils";
 
 interface BrandLogoProps {
   siteName?: string;
-  size?: "sm" | "md";
+  size?: "sidebar" | "sm" | "md";
   priority?: boolean;
   className?: string;
 }
 
+const SIZE_CLASSES: Record<NonNullable<BrandLogoProps["size"]>, string> = {
+  sidebar: "h-5",
+  sm: "h-[22px] sm:h-7",
+  md: "h-8 sm:h-9",
+};
+
 /**
- * Official BartaWaayaha wordmark logo with dark-mode contrast backing.
+ * Official BartaWaayaha wordmark logo on a transparent background.
  */
 export function BrandLogo({
   siteName = "BartaWaayaha",
@@ -18,21 +24,16 @@ export function BrandLogo({
   className,
 }: BrandLogoProps) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-sm transition-opacity dark:bg-white dark:px-2 dark:py-0.5",
-        className
-      )}
-    >
+    <span className={cn("inline-flex shrink-0 items-center transition-opacity", className)}>
       <Image
         src="/logo.png"
         alt={siteName}
-        width={866}
-        height={288}
+        width={809}
+        height={106}
         priority={priority}
         className={cn(
-          "w-auto object-contain",
-          size === "md" ? "h-10 sm:h-11" : "h-7 sm:h-8"
+          "w-auto max-w-full object-contain dark:drop-shadow-[0_0_2px_rgba(255,255,255,0.6)]",
+          SIZE_CLASSES[size]
         )}
       />
     </span>

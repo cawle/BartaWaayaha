@@ -217,7 +217,7 @@ export function AdminShell({ admin, children }: AdminShellProps) {
               aria-label="BartaWaayaha Admin"
               className="inline-flex items-center transition-opacity hover:opacity-85"
             >
-              <BrandLogo siteName="BartaWaayaha" size="sm" priority />
+              <BrandLogo siteName="BartaWaayaha" size="sidebar" priority />
             </Link>
           )}
           <button
@@ -256,7 +256,7 @@ export function AdminShell({ admin, children }: AdminShellProps) {
                 onClick={() => setSidebarOpen(false)}
                 className="inline-flex items-center"
               >
-                <BrandLogo siteName="BartaWaayaha" size="sm" />
+                <BrandLogo siteName="BartaWaayaha" size="sidebar" />
               </Link>
               <Button
                 type="button"
