@@ -27,8 +27,8 @@ export function BrandLogo({
       <Image
         src="/logo.png"
         alt={siteName}
-        width={1024}
-        height={341}
+        width={866}
+        height={288}
         priority={priority}
         className={cn(
           "w-auto object-contain",
