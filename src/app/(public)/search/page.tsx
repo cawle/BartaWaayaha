@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatEditorialDate } from "@/lib/format";
 import {
+  checkPublicDatabaseReady,
   getPublishedCategories,
   getPublishedTags,
   searchPublishedArticles,
@@ -28,7 +29,8 @@ export default async function SearchPage({
   const categorySlug = category.trim();
   const tagSlug = tag.trim();
 
-  const [results, categories, tags] = await Promise.all([
+  const [dbStatus, results, categories, tags] = await Promise.all([
+    checkPublicDatabaseReady(),
     query || categorySlug || tagSlug
       ? searchPublishedArticles(query, {
           categorySlug: categorySlug || undefined,
@@ -115,7 +117,15 @@ export default async function SearchPage({
         </header>
 
         <div className="mt-8">
-          {!hasFilters ? (
+          {!dbStatus.ready ? (
+            <div
+              role="alert"
+              className="border border-destructive/40 bg-destructive/10 p-6 text-sm text-destructive"
+            >
+              <p className="font-semibold">Database Unavailable</p>
+              <p className="mt-1">{dbStatus.errorMessage}</p>
+            </div>
+          ) : !hasFilters ? (
             <p className="text-sm text-muted-foreground">
               Enter a search term above or pick a topic tag to discover published articles.
             </p>

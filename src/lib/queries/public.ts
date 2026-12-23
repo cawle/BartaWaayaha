@@ -58,6 +58,27 @@ export interface PublishedArticleDetail extends PublishedArticleSummary {
 }
 
 /**
+ * Check whether the D1 database binding and simplified schema are reachable.
+ */
+export async function checkPublicDatabaseReady(): Promise<{
+  ready: boolean;
+  errorMessage: string | null;
+}> {
+  try {
+    const db = await getDb();
+    await db.select({ id: posts.id }).from(posts).limit(1);
+    return { ready: true, errorMessage: null };
+  } catch (err) {
+    console.error("D1 public database readiness check failed:", err);
+    return {
+      ready: false,
+      errorMessage:
+        "Unable to connect to the article database. Ensure Cloudflare D1 is bound as DB and migrations are applied.",
+    };
+  }
+}
+
+/**
  * Automatically publish any scheduled articles whose scheduledFor timestamp has passed.
  */
 export async function publishDueScheduledPosts(): Promise<void> {
@@ -78,8 +99,8 @@ export async function publishDueScheduledPosts(): Promise<void> {
         })
         .where(eq(posts.id, item.id));
     }
-  } catch {
-    // Ignore transient D1 issues during scheduled promotion
+  } catch (err) {
+    console.error("Failed promoting scheduled posts:", err);
   }
 }
 
@@ -154,7 +175,8 @@ export async function getPublishedArticles(options?: {
       .offset(offset);
 
     return rows;
-  } catch {
+  } catch (err) {
+    console.error("getPublishedArticles failed:", err);
     return [];
   }
 }
@@ -193,7 +215,8 @@ export async function getPopularPublishedArticles(limit = 5): Promise<PublishedA
       .limit(limit);
 
     return rows;
-  } catch {
+  } catch (err) {
+    console.error("getPopularPublishedArticles failed:", err);
     return [];
   }
 }
@@ -226,7 +249,8 @@ export async function getPublishedCategories(): Promise<PublishedCategorySummary
       ...cat,
       articleCount: countMap.get(cat.id) ?? 0,
     }));
-  } catch {
+  } catch (err) {
+    console.error("getPublishedCategories failed:", err);
     return [];
   }
 }
@@ -259,7 +283,8 @@ export async function getCategoryBySlug(slug: string): Promise<PublishedCategory
       ...cat,
       articleCount: countRow?.value ?? 0,
     };
-  } catch {
+  } catch (err) {
+    console.error("getCategoryBySlug failed:", err);
     return null;
   }
 }
@@ -404,7 +429,8 @@ export async function getPublishedArticleBySlug(
       },
       related,
     };
-  } catch {
+  } catch (err) {
+    console.error("getPublishedArticleBySlug failed:", err);
     return null;
   }
 }
@@ -493,7 +519,8 @@ export async function searchPublishedArticles(
       .limit(limit);
 
     return rows;
-  } catch {
+  } catch (err) {
+    console.error("searchPublishedArticles failed:", err);
     return [];
   }
 }
@@ -505,7 +532,8 @@ export async function getPublishedTags(): Promise<PublishedTagSummary[]> {
       .select({ id: tags.id, name: tags.name, slug: tags.slug })
       .from(tags)
       .orderBy(asc(tags.name));
-  } catch {
+  } catch (err) {
+    console.error("getPublishedTags failed:", err);
     return [];
   }
 }

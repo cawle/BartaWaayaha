@@ -26,6 +26,7 @@ export function CategoriesManager() {
   const { toast } = useToast();
   const [items, setItems] = useState<CategoryRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -46,12 +47,19 @@ export function CategoriesManager() {
 
   const loadCategories = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await fetch("/api/admin/categories");
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errData.error ?? `Failed to load categories (${res.status})`);
+      }
       const data = (await res.json()) as { categories: CategoryRow[] };
       setItems(data.categories ?? []);
-    } catch {
-      toast({ title: "Failed to load categories", variant: "error" });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to load categories";
+      setLoadError(msg);
+      toast({ title: "Failed to load categories", description: msg, variant: "error" });
     } finally {
       setLoading(false);
     }
@@ -185,6 +193,13 @@ export function CategoriesManager() {
       <div className="overflow-x-auto border border-border bg-card">
         {loading ? (
           <div className="p-10 text-center text-sm text-muted-foreground">Loading...</div>
+        ) : loadError ? (
+          <div className="p-10 text-center text-sm text-destructive">
+            <p>{loadError}</p>
+            <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void loadCategories()}>
+              Retry
+            </Button>
+          </div>
         ) : filtered.length === 0 ? (
           <div className="p-10 text-center text-sm text-muted-foreground">No categories found.</div>
         ) : (

@@ -48,6 +48,7 @@ export function MediaLibraryManager({
   const { toast } = useToast();
   const [items, setItems] = useState<MediaAssetItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [folderFilter, setFolderFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -67,17 +68,23 @@ export function MediaLibraryManager({
 
   const loadMedia = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const params = new URLSearchParams();
       if (folderFilter !== "all") params.set("folder", folderFilter);
       if (typeFilter !== "all") params.set("type", typeFilter);
       if (query.trim()) params.set("q", query.trim());
       const res = await fetch(`/api/admin/media?${params.toString()}`);
-      if (!res.ok) throw new Error("Failed to load media");
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errData.error ?? `Failed to load media (${res.status})`);
+      }
       const data = (await res.json()) as { items: MediaAssetItem[] };
       setItems(data.items ?? []);
-    } catch {
-      toast({ title: "Failed to load media library", variant: "error" });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to load media library";
+      setLoadError(msg);
+      toast({ title: "Failed to load media library", description: msg, variant: "error" });
     } finally {
       setLoading(false);
     }
@@ -305,6 +312,13 @@ export function MediaLibraryManager({
       {/* Media Grid */}
       {loading ? (
         <div className="py-12 text-center text-sm text-muted-foreground">Loading assets...</div>
+      ) : loadError ? (
+        <div className="border border-destructive/40 bg-destructive/10 p-10 text-center text-sm text-destructive">
+          <p>{loadError}</p>
+          <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void loadMedia()}>
+            Retry
+          </Button>
+        </div>
       ) : items.length === 0 ? (
         <div className="border border-border bg-card p-10 text-center text-sm text-muted-foreground">
           No media assets match your current filters.

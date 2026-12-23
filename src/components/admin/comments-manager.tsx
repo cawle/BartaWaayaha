@@ -40,6 +40,7 @@ export function CommentsManager() {
   const { toast } = useToast();
   const [items, setItems] = useState<AdminCommentRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<AdminCommentRow | null>(null);
@@ -47,16 +48,22 @@ export function CommentsManager() {
 
   const loadComments = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const params = new URLSearchParams();
       if (statusFilter !== "all") params.set("status", statusFilter);
       if (query.trim()) params.set("q", query.trim());
       const res = await fetch(`/api/admin/comments?${params.toString()}`);
-      if (!res.ok) throw new Error("Failed to fetch comments");
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errData.error ?? `Failed to fetch comments (${res.status})`);
+      }
       const data = (await res.json()) as { comments: AdminCommentRow[] };
       setItems(data.comments ?? []);
-    } catch {
-      toast({ title: "Could not load comments", variant: "error" });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not load comments";
+      setLoadError(msg);
+      toast({ title: "Could not load comments", description: msg, variant: "error" });
     } finally {
       setLoading(false);
     }
@@ -139,6 +146,13 @@ export function CommentsManager() {
       <div className="border border-border bg-card">
         {loading ? (
           <div className="p-10 text-center text-sm text-muted-foreground">Loading comments...</div>
+        ) : loadError ? (
+          <div className="p-10 text-center text-sm text-destructive">
+            <p>{loadError}</p>
+            <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void loadComments()}>
+              Retry
+            </Button>
+          </div>
         ) : items.length === 0 ? (
           <div className="p-10 text-center text-sm text-muted-foreground">
             No comments match your current filters.

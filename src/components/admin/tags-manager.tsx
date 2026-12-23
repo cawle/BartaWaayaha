@@ -19,6 +19,7 @@ export function TagsManager() {
   const { toast } = useToast();
   const [items, setItems] = useState<TagRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<TagRow | null>(null);
@@ -30,12 +31,19 @@ export function TagsManager() {
 
   const loadTags = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await fetch("/api/admin/tags");
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errData.error ?? `Failed to load tags (${res.status})`);
+      }
       const data = (await res.json()) as { tags: TagRow[] };
       setItems(data.tags ?? []);
-    } catch {
-      toast({ title: "Failed to load tags", variant: "error" });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to load tags";
+      setLoadError(msg);
+      toast({ title: "Failed to load tags", description: msg, variant: "error" });
     } finally {
       setLoading(false);
     }
@@ -133,6 +141,13 @@ export function TagsManager() {
       <div className="overflow-x-auto border border-border bg-card">
         {loading ? (
           <div className="p-8 text-center text-sm text-muted-foreground">Loading...</div>
+        ) : loadError ? (
+          <div className="p-8 text-center text-sm text-destructive">
+            <p>{loadError}</p>
+            <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void loadTags()}>
+              Retry
+            </Button>
+          </div>
         ) : filtered.length === 0 ? (
           <div className="p-8 text-center text-sm text-muted-foreground">No tags found.</div>
         ) : (

@@ -56,21 +56,28 @@ export function MediaPickerModal({
   const { toast } = useToast();
   const [items, setItems] = useState<MediaAssetItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [query, setQuery] = useState("");
 
   const loadMedia = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const params = new URLSearchParams();
       if (acceptType !== "all") params.set("type", acceptType);
       if (query.trim()) params.set("q", query.trim());
       const res = await fetch(`/api/admin/media?${params.toString()}`);
-      if (!res.ok) throw new Error("Failed to load media");
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errData.error ?? `Failed to load media (${res.status})`);
+      }
       const data = (await res.json()) as { items: MediaAssetItem[] };
       setItems(data.items ?? []);
-    } catch {
-      toast({ title: "Could not load media library", variant: "error" });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not load media library";
+      setLoadError(msg);
+      toast({ title: "Could not load media library", description: msg, variant: "error" });
     } finally {
       setLoading(false);
     }
@@ -156,6 +163,13 @@ export function MediaPickerModal({
 
         {loading ? (
           <p className="py-12 text-center text-sm text-muted-foreground">Loading media library...</p>
+        ) : loadError ? (
+          <div className="border border-destructive/40 bg-destructive/10 py-10 text-center text-sm text-destructive">
+            <p>{loadError}</p>
+            <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void loadMedia()}>
+              Retry
+            </Button>
+          </div>
         ) : items.length === 0 ? (
           <div className="border border-dashed border-border py-12 text-center">
             <ImagePlus className="mx-auto h-7 w-7 text-muted-foreground" />

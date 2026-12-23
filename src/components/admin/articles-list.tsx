@@ -62,6 +62,7 @@ export function ArticlesList({
 
   const [articles, setArticles] = useState<ArticleListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState(initialStatus);
   const [categoryId, setCategoryId] = useState("all");
@@ -74,6 +75,7 @@ export function ArticlesList({
 
   const loadArticles = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const params = new URLSearchParams();
       if (q.trim()) params.set("q", q.trim());
@@ -84,11 +86,16 @@ export function ArticlesList({
       if (dateTo) params.set("dateTo", dateTo);
 
       const res = await fetch(`/api/admin/articles?${params.toString()}`);
-      if (!res.ok) throw new Error("Failed to fetch articles");
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errData.error ?? `Failed to fetch articles (${res.status})`);
+      }
       const data = (await res.json()) as { articles: ArticleListItem[] };
       setArticles(data.articles ?? []);
-    } catch {
-      toast({ title: "Could not load articles", variant: "error" });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not load articles";
+      setLoadError(msg);
+      toast({ title: "Could not load articles", description: msg, variant: "error" });
     } finally {
       setLoading(false);
     }
@@ -262,6 +269,13 @@ export function ArticlesList({
       <div className="overflow-x-auto border border-border bg-card">
         {loading ? (
           <div className="p-10 text-center text-sm text-muted-foreground">Loading articles...</div>
+        ) : loadError ? (
+          <div className="p-10 text-center text-sm text-destructive">
+            <p>{loadError}</p>
+            <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void loadArticles()}>
+              Retry
+            </Button>
+          </div>
         ) : articles.length === 0 ? (
           <div className="p-10 text-center text-sm text-muted-foreground">
             No articles match your current filters.

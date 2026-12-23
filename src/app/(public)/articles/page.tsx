@@ -3,7 +3,11 @@ import Link from "next/link";
 import { EditorialFade } from "@/components/motion-primitives";
 import { Button } from "@/components/ui/button";
 import { formatEditorialDate } from "@/lib/format";
-import { getPublishedArticles, getPublishedCategories } from "@/lib/queries/public";
+import {
+  checkPublicDatabaseReady,
+  getPublishedArticles,
+  getPublishedCategories,
+} from "@/lib/queries/public";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +17,8 @@ export const metadata: Metadata = {
 };
 
 export default async function ArticlesIndexPage() {
-  const [articles, categories] = await Promise.all([
+  const [dbStatus, articles, categories] = await Promise.all([
+    checkPublicDatabaseReady(),
     getPublishedArticles({ limit: 36 }),
     getPublishedCategories(),
   ]);
@@ -48,7 +53,15 @@ export default async function ArticlesIndexPage() {
           )}
         </header>
 
-        {articles.length === 0 ? (
+        {!dbStatus.ready ? (
+          <div
+            role="alert"
+            className="mt-10 border border-destructive/40 bg-destructive/10 p-6 text-sm text-destructive"
+          >
+            <p className="font-semibold">Database Unavailable</p>
+            <p className="mt-1">{dbStatus.errorMessage}</p>
+          </div>
+        ) : articles.length === 0 ? (
           <div className="mt-10 border border-border bg-card p-8 sm:p-10">
             <h2 className="font-serif text-2xl font-semibold">No published articles yet</h2>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">

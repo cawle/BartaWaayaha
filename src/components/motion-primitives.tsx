@@ -16,9 +16,9 @@ export function EditorialFade({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, delay, ease: EDITORIAL_EASE }}
+      transition={{ duration: 0.24, delay, ease: EDITORIAL_EASE }}
       className={className}
     >
       {children}
@@ -37,10 +37,9 @@ export function EditorialReveal({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.32, delay, ease: EDITORIAL_EASE }}
+      initial={false}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, delay, ease: EDITORIAL_EASE }}
       className={className}
     >
       {children}

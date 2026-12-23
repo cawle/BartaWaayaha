@@ -4,6 +4,7 @@ import { EditorialFade, EditorialReveal } from "@/components/motion-primitives";
 import { Button } from "@/components/ui/button";
 import { formatEditorialDate } from "@/lib/format";
 import {
+  checkPublicDatabaseReady,
   getPopularPublishedArticles,
   getPublishedArticles,
   getPublishedCategories,
@@ -34,7 +35,8 @@ const EDITORIAL_PRINCIPLES = [
 ];
 
 export default async function HomePage() {
-  const [settings, articles, popularArticles, categories] = await Promise.all([
+  const [dbStatus, settings, articles, popularArticles, categories] = await Promise.all([
+    checkPublicDatabaseReady(),
     getSiteSettings(),
     getPublishedArticles({ limit: 12 }),
     getPopularPublishedArticles(4),
@@ -83,7 +85,17 @@ export default async function HomePage() {
         )}
       </div>
 
-      {leadArticle ? (
+      {!dbStatus.ready ? (
+        <section className="border-b border-border py-12">
+          <div
+            role="alert"
+            className="border border-destructive/40 bg-destructive/10 p-6 text-sm text-destructive"
+          >
+            <p className="font-semibold">Database Unavailable</p>
+            <p className="mt-1">{dbStatus.errorMessage}</p>
+          </div>
+        </section>
+      ) : leadArticle ? (
         <EditorialFade>
           {/* Featured & Latest Lead Section */}
           <section className="grid gap-10 border-b border-border py-10 lg:grid-cols-12 lg:gap-12">

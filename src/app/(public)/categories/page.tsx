@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { EditorialFade } from "@/components/motion-primitives";
 import { Button } from "@/components/ui/button";
-import { getPublishedCategories } from "@/lib/queries/public";
+import { checkPublicDatabaseReady, getPublishedCategories } from "@/lib/queries/public";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default async function CategoriesIndexPage() {
-  const categories = await getPublishedCategories();
+  const [dbStatus, categories] = await Promise.all([
+    checkPublicDatabaseReady(),
+    getPublishedCategories(),
+  ]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
@@ -30,7 +33,15 @@ export default async function CategoriesIndexPage() {
           </p>
         </header>
 
-        {categories.length === 0 ? (
+        {!dbStatus.ready ? (
+          <div
+            role="alert"
+            className="mt-10 border border-destructive/40 bg-destructive/10 p-6 text-sm text-destructive"
+          >
+            <p className="font-semibold">Database Unavailable</p>
+            <p className="mt-1">{dbStatus.errorMessage}</p>
+          </div>
+        ) : categories.length === 0 ? (
           <div className="mt-10 border border-border bg-card p-8 sm:p-10">
             <p className="text-sm text-muted-foreground">
               No categories have been created yet.
