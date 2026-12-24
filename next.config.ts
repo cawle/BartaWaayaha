@@ -9,7 +9,7 @@ const deploymentId =
   process.env.WORKERS_CI_COMMIT_SHA ||
   process.env.CF_PAGES_COMMIT_SHA ||
   process.env.GITHUB_SHA ||
-  "bw-20261223-5";
+  "bw-20261224-1";
 
 const nextConfig: NextConfig = {
   deploymentId,

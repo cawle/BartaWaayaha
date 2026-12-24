@@ -1,6 +1,47 @@
-import { and, asc, count, desc, eq, inArray, like, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, like, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { admins, categories, comments, media, posts, postTags, tags } from "@/db/schema";
 import { getDb } from "@/lib/cloudflare";
+import { resolveSlugCandidates } from "@/lib/tiptap";
+
+type DbClient = Awaited<ReturnType<typeof getDb>>;
+
+async function appendTaxonomyFilters(
+  db: DbClient,
+  conditions: SQL[],
+  options?: { categorySlug?: string; tagSlug?: string }
+): Promise<boolean> {
+  if (options?.categorySlug) {
+    const catCandidates = resolveSlugCandidates(options.categorySlug);
+    if (catCandidates.length === 0) return false;
+    const [cat] = await db
+      .select({ id: categories.id })
+      .from(categories)
+      .where(inArray(categories.slug, catCandidates))
+      .limit(1);
+    if (!cat) return false;
+    conditions.push(eq(posts.primaryCategoryId, cat.id));
+  }
+
+  if (options?.tagSlug) {
+    const tagCandidates = resolveSlugCandidates(options.tagSlug);
+    if (tagCandidates.length === 0) return false;
+    const [tagRow] = await db
+      .select({ id: tags.id })
+      .from(tags)
+      .where(inArray(tags.slug, tagCandidates))
+      .limit(1);
+    if (!tagRow) return false;
+    const linked = await db
+      .select({ postId: postTags.postId })
+      .from(postTags)
+      .where(eq(postTags.tagId, tagRow.id));
+    const ids = linked.map((l) => l.postId);
+    if (ids.length === 0) return false;
+    conditions.push(inArray(posts.id, ids));
+  }
+
+  return true;
+}
 
 export interface PublishedArticleSummary {
   id: string;
@@ -117,32 +158,9 @@ export async function getPublishedArticles(options?: {
     await publishDueScheduledPosts();
     const db = await getDb();
 
-    const conditions = [eq(posts.status, "published")];
-
-    if (options?.categorySlug) {
-      const [cat] = await db
-        .select({ id: categories.id })
-        .from(categories)
-        .where(eq(categories.slug, options.categorySlug))
-        .limit(1);
-      if (!cat) return [];
-      conditions.push(eq(posts.primaryCategoryId, cat.id));
-    }
-
-    if (options?.tagSlug) {
-      const [tagRow] = await db
-        .select({ id: tags.id })
-        .from(tags)
-        .where(eq(tags.slug, options.tagSlug))
-        .limit(1);
-      if (!tagRow) return [];
-      const linked = await db
-        .select({ postId: postTags.postId })
-        .from(postTags)
-        .where(eq(postTags.tagId, tagRow.id));
-      const ids = linked.map((l) => l.postId);
-      if (ids.length === 0) return [];
-      conditions.push(inArray(posts.id, ids));
+    const conditions: SQL[] = [eq(posts.status, "published")];
+    if (!(await appendTaxonomyFilters(db, conditions, options))) {
+      return [];
     }
 
     const rows = await db
@@ -256,6 +274,9 @@ export async function getPublishedCategories(): Promise<PublishedCategorySummary
 }
 
 export async function getCategoryBySlug(slug: string): Promise<PublishedCategorySummary | null> {
+  const slugCandidates = resolveSlugCandidates(slug);
+  if (slugCandidates.length === 0) return null;
+
   try {
     const db = await getDb();
     const [cat] = await db
@@ -269,7 +290,7 @@ export async function getCategoryBySlug(slug: string): Promise<PublishedCategory
       })
       .from(categories)
       .leftJoin(media, eq(categories.imageMediaId, media.id))
-      .where(eq(categories.slug, slug))
+      .where(inArray(categories.slug, slugCandidates))
       .limit(1);
 
     if (!cat) return null;
@@ -292,6 +313,9 @@ export async function getCategoryBySlug(slug: string): Promise<PublishedCategory
 export async function getPublishedArticleBySlug(
   slug: string
 ): Promise<{ article: PublishedArticleDetail; related: PublishedArticleSummary[] } | null> {
+  const slugCandidates = resolveSlugCandidates(slug);
+  if (slugCandidates.length === 0) return null;
+
   try {
     await publishDueScheduledPosts();
     const db = await getDb();
@@ -327,7 +351,7 @@ export async function getPublishedArticleBySlug(
       .leftJoin(admins, eq(posts.authorId, admins.id))
       .leftJoin(media, eq(posts.featuredMediaId, media.id))
       .leftJoin(categories, eq(posts.primaryCategoryId, categories.id))
-      .where(and(eq(posts.slug, slug), eq(posts.status, "published")))
+      .where(and(inArray(posts.slug, slugCandidates), eq(posts.status, "published")))
       .limit(1);
 
     if (!article) return null;
@@ -446,7 +470,7 @@ export async function searchPublishedArticles(
     await publishDueScheduledPosts();
     const db = await getDb();
 
-    const conditions = [eq(posts.status, "published")];
+    const conditions: SQL[] = [eq(posts.status, "published")];
 
     if (trimmed) {
       const pattern = `%${trimmed}%`;
@@ -460,30 +484,8 @@ export async function searchPublishedArticles(
       );
     }
 
-    if (options?.categorySlug) {
-      const [cat] = await db
-        .select({ id: categories.id })
-        .from(categories)
-        .where(eq(categories.slug, options.categorySlug))
-        .limit(1);
-      if (!cat) return [];
-      conditions.push(eq(posts.primaryCategoryId, cat.id));
-    }
-
-    if (options?.tagSlug) {
-      const [tagRow] = await db
-        .select({ id: tags.id })
-        .from(tags)
-        .where(eq(tags.slug, options.tagSlug))
-        .limit(1);
-      if (!tagRow) return [];
-      const linked = await db
-        .select({ postId: postTags.postId })
-        .from(postTags)
-        .where(eq(postTags.tagId, tagRow.id));
-      const ids = linked.map((l) => l.postId);
-      if (ids.length === 0) return [];
-      conditions.push(inArray(posts.id, ids));
+    if (!(await appendTaxonomyFilters(db, conditions, options))) {
+      return [];
     }
 
     if (!trimmed && !options?.categorySlug && !options?.tagSlug) {

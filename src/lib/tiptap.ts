@@ -47,10 +47,44 @@ export function slugifyText(value: string): string {
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFKC")
     .replace(/[^\p{L}\p{N}\s-]+/gu, "")
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "");
 
   return normalized || `item-${Date.now().toString(36)}`;
+}
+
+/**
+ * Decode a dynamic route or query slug (handling percent-encoded UTF-8 segments)
+ * and collect equivalent Unicode normalization candidates for exact database lookup.
+ */
+export function resolveSlugCandidates(rawSlug: string): string[] {
+  const trimmed = rawSlug.trim();
+  if (!trimmed) return [];
+
+  const candidates = new Set<string>();
+  const addVariants = (value: string) => {
+    candidates.add(value);
+    candidates.add(value.normalize("NFC"));
+    candidates.add(value.normalize("NFKC"));
+    candidates.add(value.normalize("NFKD"));
+  };
+
+  addVariants(trimmed);
+
+  let current = trimmed;
+  for (let i = 0; i < 2; i += 1) {
+    try {
+      const decoded = decodeURIComponent(current);
+      if (decoded === current) break;
+      current = decoded;
+      addVariants(current);
+    } catch {
+      break;
+    }
+  }
+
+  return Array.from(candidates);
 }
